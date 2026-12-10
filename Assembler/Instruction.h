@@ -5,7 +5,6 @@
 
 namespace Architecture
 {
-    // Encoded machine instruction
     struct EncodedInstruction
     {
         Word firstWord = 0;
@@ -14,7 +13,6 @@ namespace Architecture
         int wordCount = 1;
     };
 
-    // Decoded machine instruction
     struct DecodedInstruction
     {
         Opcode opcode = Opcode::NOOP;
@@ -28,84 +26,65 @@ namespace Architecture
         int wordCount = 1;
     };
 
-    // Check register number
     inline void ValidateRegister(int reg)
     {
         if (reg < 0 || reg >= REGISTER_COUNT)
-        {
-            throw std::out_of_range(
-                "Invalid register number"
-            );
-        }
+            throw std::out_of_range("Invalid register");
     }
 
-    // Check offset range
     inline void ValidateOffset(int offset)
     {
-        if (offset < SIGNED_MIN ||
-            offset > SIGNED_MAX)
-        {
-            throw std::out_of_range(
-                "Offset is out of range"
-            );
-        }
+        if (offset < SIGNED_MIN || offset > SIGNED_MAX)
+            throw std::out_of_range("Invalid offset");
     }
 
-    // Check instruction format
     inline void ValidateType(
         Opcode opcode,
         InstructionType expectedType)
     {
         if (GetInstructionType(opcode) != expectedType)
-        {
-            throw std::invalid_argument(
-                "Invalid instruction format"
-            );
-        }
+            throw std::invalid_argument("Invalid instruction type");
     }
 
-    // Get opcode from machine word
     inline Opcode GetOpcode(Word instruction)
     {
         return static_cast<Opcode>(
-            (instruction >> OPCODE_SHIFT)
-            & OPCODE_MASK
+            (instruction >> OPCODE_SHIFT) & OPCODE_MASK
             );
     }
 
-    // Get first register
     inline int GetRegA(Word instruction)
     {
-        return (instruction >> REGA_SHIFT)
-            & REGISTER_MASK;
+        return (instruction >> REGA_SHIFT) & REGISTER_MASK;
     }
 
-    // Get second register
     inline int GetRegB(Word instruction)
     {
-        return (instruction >> REGB_SHIFT)
-            & REGISTER_MASK;
+        return (instruction >> REGB_SHIFT) & REGISTER_MASK;
     }
 
-    // Get destination register
     inline int GetDestReg(Word instruction)
     {
-        return (instruction >> DEST_SHIFT)
-            & REGISTER_MASK;
+        return (instruction >> DEST_SHIFT) & REGISTER_MASK;
     }
 
-    // Convert unsigned word to signed value
     inline int GetSignedValue(Word value)
     {
         if (value & 0x8000)
-        {
             return static_cast<int>(value) - 65536;
-        }
 
         return static_cast<int>(value);
     }
 
-    // Encode R-type instruction
+    inline Word EncodeOpcode(Opcode opcode)
+    {
+        GetInstructionType(opcode);
+
+        return static_cast<Word>(
+            static_cast<Word>(opcode) << OPCODE_SHIFT
+            );
+    }
+
     inline EncodedInstruction EncodeR(
         Opcode opcode,
         int regA,
@@ -121,18 +100,15 @@ namespace Architecture
         EncodedInstruction result;
 
         result.firstWord = static_cast<Word>(
-            (static_cast<Word>(opcode) << OPCODE_SHIFT)
+            EncodeOpcode(opcode)
             | (regA << REGA_SHIFT)
             | (regB << REGB_SHIFT)
             | (destReg << DEST_SHIFT)
             );
 
-        result.wordCount = 1;
-
         return result;
     }
 
-    // Encode I-type instruction
     inline EncodedInstruction EncodeI(
         Opcode opcode,
         int regA,
@@ -148,19 +124,17 @@ namespace Architecture
         EncodedInstruction result;
 
         result.firstWord = static_cast<Word>(
-            (static_cast<Word>(opcode) << OPCODE_SHIFT)
+            EncodeOpcode(opcode)
             | (regA << REGA_SHIFT)
             | (regB << REGB_SHIFT)
             );
 
         result.secondWord = static_cast<Word>(offset);
-
         result.wordCount = 2;
 
         return result;
     }
 
-    // Encode J-type instruction
     inline EncodedInstruction EncodeJ(
         Opcode opcode,
         int regA,
@@ -174,96 +148,148 @@ namespace Architecture
         EncodedInstruction result;
 
         result.firstWord = static_cast<Word>(
-            (static_cast<Word>(opcode) << OPCODE_SHIFT)
+            EncodeOpcode(opcode)
             | (regA << REGA_SHIFT)
             | (regB << REGB_SHIFT)
             );
 
-        result.wordCount = 1;
-
         return result;
     }
 
-    // Encode O-type instruction
-    inline EncodedInstruction EncodeO(
-        Opcode opcode)
+    inline EncodedInstruction EncodeO(Opcode opcode)
     {
         ValidateType(opcode, InstructionType::O);
 
         EncodedInstruction result;
 
-        result.firstWord = static_cast<Word>(
-            static_cast<Word>(opcode) << OPCODE_SHIFT
-            );
-
-        result.wordCount = 1;
+        result.firstWord = EncodeOpcode(opcode);
 
         return result;
     }
 
-    // Decode machine instruction
+    inline EncodedInstruction EncodeB(
+        Opcode opcode,
+        int regA)
+    {
+        ValidateType(opcode, InstructionType::B);
+
+        ValidateRegister(regA);
+
+        EncodedInstruction result;
+
+        result.firstWord = static_cast<Word>(
+            EncodeOpcode(opcode)
+            | (regA << REGA_SHIFT)
+            );
+
+        return result;
+    }
+
+    inline EncodedInstruction EncodeBR(
+        Opcode opcode,
+        int regA,
+        int offset,
+        int destReg)
+    {
+        ValidateType(opcode, InstructionType::BR);
+
+        ValidateRegister(regA);
+        ValidateRegister(destReg);
+        ValidateOffset(offset);
+
+        EncodedInstruction result;
+
+        result.firstWord = static_cast<Word>(
+            EncodeOpcode(opcode)
+            | (regA << REGA_SHIFT)
+            | (destReg << REGB_SHIFT)
+            );
+
+        result.secondWord = static_cast<Word>(offset);
+        result.wordCount = 2;
+
+        return result;
+    }
+
+    inline void ValidateReservedBits(
+        Word instruction,
+        Word mask)
+    {
+        if ((instruction & mask) != 0)
+            throw std::invalid_argument("Invalid reserved bits");
+    }
+
     inline DecodedInstruction Decode(
         Word firstWord,
         Word secondWord,
         int availableWords)
     {
         if (availableWords < 1)
-        {
-            throw std::invalid_argument(
-                "Missing instruction word"
-            );
-        }
+            throw std::invalid_argument("Missing instruction");
 
         DecodedInstruction result;
 
         result.opcode = GetOpcode(firstWord);
+        result.type = GetInstructionType(result.opcode);
+        result.wordCount = GetInstructionWordCount(result.opcode);
 
-        result.type = GetInstructionType(
-            result.opcode
-        );
+        if (availableWords < result.wordCount)
+            throw std::invalid_argument("Incomplete instruction");
 
         switch (result.type)
         {
         case InstructionType::R:
+            ValidateReservedBits(firstWord, 0x0003);
 
             result.regA = GetRegA(firstWord);
             result.regB = GetRegB(firstWord);
             result.destReg = GetDestReg(firstWord);
-            result.wordCount = 1;
-
             break;
 
         case InstructionType::I:
-
-            if (availableWords < 2)
-            {
-                throw std::invalid_argument(
-                    "Missing offset word"
-                );
-            }
+            ValidateReservedBits(firstWord, 0x001F);
 
             result.regA = GetRegA(firstWord);
             result.regB = GetRegB(firstWord);
             result.offset = GetSignedValue(secondWord);
-            result.wordCount = 2;
-
             break;
 
         case InstructionType::J:
+            ValidateReservedBits(firstWord, 0x001F);
 
             result.regA = GetRegA(firstWord);
             result.regB = GetRegB(firstWord);
-            result.wordCount = 1;
-
             break;
 
         case InstructionType::O:
+            ValidateReservedBits(firstWord, 0x07FF);
+            break;
 
-            result.wordCount = 1;
+        case InstructionType::B:
+            ValidateReservedBits(firstWord, 0x00FF);
 
+            result.regA = GetRegA(firstWord);
+            break;
+
+        case InstructionType::BR:
+            ValidateReservedBits(firstWord, 0x001F);
+
+            result.regA = GetRegA(firstWord);
+            result.destReg = GetRegB(firstWord);
+            result.offset = GetSignedValue(secondWord);
             break;
         }
 
         return result;
+    }
+
+    inline int GetEffectiveAddress(Word base, int offset)
+    {
+        int address = static_cast<int>(base) + offset;
+
+        if (address < 0 || address >= MEMORY_WORDS)
+            throw std::out_of_range("Memory address out of range");
+
+        return address;
     }
 }
