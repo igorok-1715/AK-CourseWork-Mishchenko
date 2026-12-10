@@ -1,3 +1,4 @@
+
 #pragma once
 
 #include <cstdint>
@@ -23,6 +24,103 @@ namespace Architecture
 
     // Machine word
     using Word = uint16_t;
+
+    // Machine instruction opcodes
+    enum class Opcode : uint16_t
+    {
+        // Basic instructions
+        ADD = 0,
+        NAND = 1,
+        LW = 2,
+        SW = 3,
+        BEQ = 4,
+        JALR = 5,
+        HALT = 6,
+        NOOP = 7,
+
+        // Arithmetic instructions (3, 6, 9)
+        DIV = 8,
+        XADD = 9,
+        XIDIV = 10,
+
+        // Logical instructions (1, 2, 15)
+        AND = 11,
+        XOR = 12,
+        CMPL = 13,
+
+        // Control instructions (2, 8)
+        JMAE = 14,
+        JMLE = 15,
+
+        // Carry flag instructions (2, 3, 7)
+        SBB = 16,
+        BT = 17,
+        RCR = 18
+    };
+
+    // Machine instruction formats
+    enum class InstructionType
+    {
+        R,
+        I,
+        J,
+        O
+    };
+
+    // Instruction field sizes
+    constexpr int OPCODE_BITS = 5;
+    constexpr int REGISTER_BITS = 3;
+
+    // Instruction field positions
+    constexpr int OPCODE_SHIFT = 11;
+    constexpr int REGA_SHIFT = 8;
+    constexpr int REGB_SHIFT = 5;
+    constexpr int DEST_SHIFT = 2;
+
+    // Bit masks
+    constexpr Word OPCODE_MASK = 0x001F;
+    constexpr Word REGISTER_MASK = 0x0007;
+
+    // Determine machine instruction format
+    inline InstructionType GetInstructionType(Opcode opcode)
+    {
+        switch (opcode)
+        {
+            // R-type instructions
+        case Opcode::ADD:
+        case Opcode::NAND:
+        case Opcode::DIV:
+        case Opcode::XADD:
+        case Opcode::XIDIV:
+        case Opcode::AND:
+        case Opcode::XOR:
+        case Opcode::CMPL:
+        case Opcode::SBB:
+        case Opcode::RCR:
+            return InstructionType::R;
+
+            // I-type instructions
+        case Opcode::LW:
+        case Opcode::SW:
+        case Opcode::BEQ:
+        case Opcode::JMAE:
+        case Opcode::JMLE:
+            return InstructionType::I;
+
+            // J-type instructions
+        case Opcode::JALR:
+        case Opcode::BT:
+            return InstructionType::J;
+
+            // O-type instructions
+        case Opcode::HALT:
+        case Opcode::NOOP:
+            return InstructionType::O;
+
+        default:
+            throw "Unknown opcode";
+        }
+    }
 
     // Processor state
     struct CPUState
