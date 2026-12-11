@@ -26,7 +26,7 @@ $tests = @(
 
     @{
         Name = "error03"
-        Description = "Unknown instruction"
+        Description = "Unknown operation"
         Stage = "Assembler"
         Code = "UNKNOWN 1 2 3`nHALT"
     }
@@ -61,7 +61,7 @@ $tests = @(
 
     @{
         Name = "error08"
-        Description = "Memory overflow"
+        Description = "Program exceeds memory"
         Stage = "Assembler"
         Code = (("NOOP`n" * 128) + "HALT")
     }
@@ -78,6 +78,13 @@ $tests = @(
         Description = "Invalid bit position"
         Stage = "Simulator"
         Code = "LW 0 1 a`nLW 0 2 bit`nBT 1 2`nHALT`na .fill 5`nbit .fill 16"
+    }
+
+    @{
+        Name = "error11"
+        Description = "Invalid label"
+        Stage = "Assembler"
+        Code = ": ADD 1 2 3`nHALT"
     }
 )
 
@@ -118,7 +125,8 @@ foreach ($test in $tests) {
 
         $success = (
             $assemblyExit -ne 0 -and
-            $assemblyText -match "ASSEMBLY ERROR"
+            $assemblyText -match "ASSEMBLY ERROR" -and
+            $assemblyText -match [regex]::Escape($test.Description)
         )
     }
     elseif ($assemblyExit -eq 0 -and (Test-Path $mc)) {

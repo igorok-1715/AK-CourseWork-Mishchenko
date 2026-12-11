@@ -199,6 +199,10 @@ SourceLine ParseLine(
         result.label = tokens[0];
 
         result.label.pop_back();
+        if (!IsValidLabel(result.label))
+        {
+            throw runtime_error("Invalid label: " + result.label);
+        }
         index++;
     }
     else if (!IsOperation(tokens[0]))
