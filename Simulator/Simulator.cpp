@@ -447,6 +447,10 @@ void ExecuteInstruction(
     }
     }
 
+    // Keep register R0 permanently equal to zero
+    cpu.registers[0] = 0;
+
+    // Update processor state
     cpu.PC = nextPC;
     cpu.instructionCount++;
 }

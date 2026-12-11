@@ -1,4 +1,4 @@
-        LW 0 1 mcand
+        LW 0 7 mcand
         LW 0 2 mplier
         LW 0 3 one
         LW 0 4 two
@@ -6,8 +6,8 @@
 loop    BEQ 2 5 finish
         AND 2 3 6
         BEQ 6 5 skip
-        ADD 0 1 0
-skip    ADD 1 1 1
+        ADD 1 7 1
+skip    ADD 7 7 7
         DIV 2 4 2
         BEQ 5 5 loop
 finish  HALT

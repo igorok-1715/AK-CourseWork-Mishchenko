@@ -72,8 +72,8 @@ for ($i = 0; $i -lt $tests.Count; $i++) {
     $output = $simulation -join "`n"
 
     $registers = [regex]::Matches(
-        $output,
-        '(?m)^\s*R0:\s*(\d+)'
+    $output,
+    '(?m)^\s*R1:\s*(\d+)'
     )
 
     $count = [regex]::Match(
