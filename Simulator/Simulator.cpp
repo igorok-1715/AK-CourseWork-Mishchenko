@@ -453,21 +453,33 @@ void ExecuteInstruction(
 
 // Fetch and decode instruction
 DecodedInstruction FetchInstruction(
-    CPUState& cpu)
+    CPUState& cpu,
+    int loadedWords)
 {
     ValidateAddress(cpu.PC);
 
+    if (cpu.PC >= loadedWords)
+    {
+        throw out_of_range(
+            "Instruction address outside loaded program"
+        );
+    }
+
     cpu.IR = cpu.memory[cpu.PC];
+
+    int availableWords = loadedWords - cpu.PC;
 
     Word secondWord = 0;
 
-    if (cpu.PC + 1 < MEMORY_WORDS)
+    if (availableWords >= 2)
+    {
         secondWord = cpu.memory[cpu.PC + 1];
+    }
 
     return Decode(
         cpu.IR,
         secondWord,
-        MEMORY_WORDS - cpu.PC
+        availableWords
     );
 }
 
@@ -487,7 +499,7 @@ void RunSimulator(
         }
 
         DecodedInstruction instruction =
-            FetchInstruction(cpu);
+            FetchInstruction(cpu, loadedWords);
 
         if (trace)
         {
